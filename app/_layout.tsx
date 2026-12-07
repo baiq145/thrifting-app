@@ -79,6 +79,10 @@ function RouteGuard() {
         options={{ title: "Dashboard Buyer", headerShown: false }}
       />
       <Stack.Screen name="favorites" options={{ title: "Produk Favorit" }} />
+      <Stack.Screen
+        name="notifications"
+        options={{ title: "Demo Notifikasi" }}
+      />
       <Stack.Screen name="product/[id]" options={{ title: "Detail Produk" }} />
       <Stack.Screen
         name="docs/index"
@@ -99,3 +103,4 @@ export default function RootLayout() {
     </AuthProvider>
   );
 }
+<Stack.Screen name="notifications" options={{ title: "Demo Notifikasi" }} />;

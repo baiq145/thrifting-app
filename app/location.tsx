@@ -1,18 +1,21 @@
-import * as Location from "expo-location";
+﻿import * as Location from "expo-location";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
+import { supabase } from "@/services/supabase";
+import { sendAppNotification } from "@/services/notifications";
 
 export default function LocationScreen() {
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [latitude, setLatitude] = useState<number | null>(null);
   const [longitude, setLongitude] = useState<number | null>(null);
   const [address, setAddress] = useState("");
@@ -22,32 +25,25 @@ export default function LocationScreen() {
     try {
       setLoading(true);
 
-      // Meminta izin akses lokasi
       const { status } = await Location.requestForegroundPermissionsAsync();
 
       if (status !== "granted") {
-        Alert.alert(
-          "Izin Lokasi Ditolak",
-          "Izinkan akses lokasi agar GPS dapat digunakan.",
-        );
+        Alert.alert("Izin Lokasi Ditolak", "Izinkan akses lokasi agar GPS dapat digunakan.");
         return;
       }
 
-      // Mengambil koordinat GPS
       const currentLocation = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.Balanced,
       });
 
       const lat = currentLocation.coords.latitude;
       const lon = currentLocation.coords.longitude;
-      const acc = currentLocation.coords.accuracy;
 
-      setAccuracy(acc);
       setLatitude(lat);
       setLongitude(lon);
+      setAccuracy(currentLocation.coords.accuracy);
       setAddress("");
 
-      // Mengubah koordinat menjadi informasi alamat
       try {
         const result = await Location.reverseGeocodeAsync({
           latitude: lat,
@@ -56,7 +52,6 @@ export default function LocationScreen() {
 
         if (result.length > 0) {
           const place = result[0];
-
           const addressParts = [
             place.street,
             place.district,
@@ -68,21 +63,82 @@ export default function LocationScreen() {
           setAddress(
             addressParts.length > 0
               ? addressParts.join(", ")
-              : "Informasi alamat tidak tersedia.",
+              : "Alamat tidak tersedia."
           );
+        } else {
+          setAddress("Alamat tidak tersedia.");
         }
       } catch {
-        setAddress(
-          "Koordinat berhasil diperoleh, tetapi alamat tidak tersedia.",
-        );
+        setAddress("Alamat tidak tersedia.");
       }
-    } catch (error) {
-      Alert.alert(
-        "Gagal Mengambil Lokasi",
-        "Pastikan GPS perangkat aktif dan coba lagi.",
-      );
+
+      Alert.alert("Lokasi Berhasil", "Lokasi GPS berhasil diperoleh.");
+
+      try {
+        await sendAppNotification(
+          "Lokasi Berhasil Diakses",
+          "Lokasi GPS pengiriman berhasil diperoleh."
+        );
+      } catch (error) {
+        console.log("Notifikasi lokasi gagal:", error);
+      }
+    } catch {
+      Alert.alert("Gagal Mengambil Lokasi", "Pastikan GPS perangkat aktif dan coba lagi.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSaveLocation = async () => {
+    if (latitude === null || longitude === null) {
+      Alert.alert("Lokasi Belum Ada", "Ambil lokasi GPS terlebih dahulu.");
+      return;
+    }
+
+    try {
+      setSaving(true);
+
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+
+      if (userError || !user) {
+        Alert.alert("Gagal", "Silakan login kembali.");
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from("profiles")
+        .update({
+          shipping_address: address || "Alamat tidak tersedia.",
+          latitude,
+          longitude,
+        })
+        .eq("id", user.id)
+        .select("id")
+        .single();
+
+      if (error || !data) {
+        Alert.alert(
+          "Gagal Menyimpan Lokasi",
+          error?.message || "Data profil tidak ditemukan."
+        );
+        return;
+      }
+
+      Alert.alert("Berhasil", "Alamat dan koordinat pengiriman berhasil disimpan.");
+
+      try {
+        await sendAppNotification(
+          "Lokasi Berhasil Disimpan",
+          "Alamat pengiriman kamu berhasil diperbarui."
+        );
+      } catch (error) {
+        console.log("Notifikasi penyimpanan gagal:", error);
+      }
+    } catch (error) {
+      Alert.alert("Gagal", "Terjadi kesalahan saat menyimpan lokasi.");
+      console.log(error);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -106,7 +162,7 @@ export default function LocationScreen() {
         <TouchableOpacity
           style={styles.locationButton}
           onPress={handleGetLocation}
-          disabled={loading}
+          disabled={loading || saving}
         >
           {loading ? (
             <ActivityIndicator color="#FFFFFF" />
@@ -128,15 +184,23 @@ export default function LocationScreen() {
 
           <Text style={styles.label}>Accuracy</Text>
           <Text style={styles.value}>
-            {accuracy !== null
-              ? `${accuracy.toFixed(2)} meter`
-              : "Tidak tersedia"}
+            {accuracy !== null ? `${accuracy.toFixed(2)} meter` : "Tidak tersedia"}
           </Text>
 
           <Text style={styles.label}>Alamat</Text>
-          <Text style={styles.value}>
-            {address || "Mencari informasi alamat..."}
-          </Text>
+          <Text style={styles.value}>{address || "Mencari informasi alamat..."}</Text>
+
+          <TouchableOpacity
+            style={styles.saveButton}
+            onPress={handleSaveLocation}
+            disabled={saving || loading}
+          >
+            {saving ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.buttonText}>Simpan Lokasi Pengiriman</Text>
+            )}
+          </TouchableOpacity>
         </View>
       )}
 
@@ -148,10 +212,7 @@ export default function LocationScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F5F7F3",
-  },
+  container: { flex: 1, backgroundColor: "#F5F7F3" },
   header: {
     backgroundColor: "#26382A",
     padding: 25,
@@ -187,9 +248,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E4E8E2",
   },
-  locationIcon: {
-    fontSize: 42,
-  },
+  locationIcon: { fontSize: 42 },
   cardTitle: {
     color: "#26382A",
     fontSize: 19,
@@ -230,17 +289,20 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     marginBottom: 15,
   },
-  label: {
-    color: "#777777",
-    fontSize: 12,
-    marginTop: 12,
-  },
+  label: { color: "#777777", fontSize: 12, marginTop: 12 },
   value: {
     color: "#26382A",
     fontSize: 14,
     fontWeight: "700",
     marginTop: 5,
     lineHeight: 21,
+  },
+  saveButton: {
+    backgroundColor: "#26382A",
+    padding: 16,
+    borderRadius: 12,
+    alignItems: "center",
+    marginTop: 22,
   },
   backButton: {
     backgroundColor: "#26382A",
@@ -249,8 +311,5 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
   },
-  backButtonText: {
-    color: "#FFFFFF",
-    fontWeight: "800",
-  },
+  backButtonText: { color: "#FFFFFF", fontWeight: "800" },
 });

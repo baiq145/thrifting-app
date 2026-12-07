@@ -1,4 +1,4 @@
-import { useAuth } from "@/context/AuthContext";
+﻿import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/services/supabase";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -115,13 +115,21 @@ export default function BuyerScreen() {
       {/* TOMBOL KEMBALI KE HOME */}
 
       <TouchableOpacity style={styles.homeButton} onPress={handleBackHome}>
-        <Text style={styles.homeButtonText}>← Kembali ke Halaman Utama</Text>
+        <Text style={styles.homeButtonText}>â† Kembali ke Halaman Utama</Text>
       </TouchableOpacity>
       <TouchableOpacity
         style={styles.locationButton}
         onPress={() => router.push("/location")}
       >
-        <Text style={styles.locationButtonText}>📍 Cek Lokasi Pengiriman</Text>
+        <Text style={styles.locationButtonText}>ðŸ“ Cek Lokasi Pengiriman</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.notificationButton}
+        onPress={() => router.push("/notifications")}
+      >
+        <Text style={styles.notificationButtonText}>
+          🔔 Notifikasi Thriftly
+        </Text>
       </TouchableOpacity>
 
       {/* PROFIL */}
@@ -385,4 +393,19 @@ const styles = StyleSheet.create({
     color: "#FFF",
     fontWeight: "800",
   },
+
+  notificationButton: {
+    backgroundColor: "#DCE8DA",
+    padding: 15,
+    borderRadius: 12,
+    alignItems: "center",
+    marginTop: 12,
+  },
+
+  notificationButtonText: {
+    color: "#26382A",
+    fontSize: 14,
+    fontWeight: "800",
+  },
 });
+

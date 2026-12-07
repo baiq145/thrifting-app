@@ -1,4 +1,6 @@
-import { useAuth } from "@/context/AuthContext";
+﻿import { useAuth } from "@/context/AuthContext";
+import { supabase } from "@/services/supabase";
+import { sendAppNotification } from "@/services/notifications";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -47,7 +49,42 @@ export default function LoginScreen() {
       return;
     }
 
-    Alert.alert("Berhasil", "Login berhasil. Mengarahkan ke dashboard...");
+    const { data: { user: loggedInUser } } = await supabase.auth.getUser();
+
+    if (!loggedInUser) {
+      Alert.alert("Login Berhasil", "Akun berhasil masuk, tetapi data pengguna belum tersedia.");
+      return;
+    }
+
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", loggedInUser.id)
+      .single();
+
+    if (profileError || !profile) {
+      Alert.alert("Login Berhasil", "Berhasil masuk, tetapi role akun gagal dibaca.");
+      return;
+    }
+
+    const roleName =
+      profile.role === "admin" ? "Admin" :
+      profile.role === "buyer" ? "Buyer" :
+      profile.role === "seller" ? "Seller" : "Pengguna";
+
+    Alert.alert(
+      "Login Berhasil",
+      `Berhasil login sebagai ${roleName}! Selamat datang di Thriftly.`
+    );
+
+    try {
+      await sendAppNotification(
+        `Berhasil Login sebagai ${roleName}`,
+        "Selamat datang kembali di aplikasi Thriftly!"
+      );
+    } catch (notificationError) {
+      console.log("Notifikasi login gagal:", notificationError);
+    }
   };
 
   return (
@@ -152,3 +189,4 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
 });
+
