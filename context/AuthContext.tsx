@@ -2,9 +2,12 @@ import { Session, User } from "@supabase/supabase-js";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { supabase } from "../src/services/supabase";
 
+export type UserRole = "admin" | "seller" | "buyer";
+
 type AuthContextType = {
   session: Session | null;
   user: User | null;
+  role: UserRole | null;
   loading: boolean;
   signUp: (email: string, password: string) => Promise<{ error: Error | null }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
@@ -15,12 +18,13 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
+  const [role, setRole] = useState<UserRole | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Memeriksa session login
   useEffect(() => {
     let mounted = true;
 
-    // Cek session saat aplikasi pertama kali dibuka
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (mounted) {
         setSession(session);
@@ -28,12 +32,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     });
 
-    // Dengarkan perubahan status login/logout secara realtime
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
-      setLoading(false);
     });
 
     return () => {
@@ -42,7 +44,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Sign Up
+  // Mengambil role pengguna dari tabel profiles
+  useEffect(() => {
+    let mounted = true;
+
+    const fetchRole = async () => {
+      if (!session?.user) {
+        setRole(null);
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", session.user.id)
+        .single();
+
+      if (mounted) {
+        if (error) {
+          console.log("Gagal mengambil role:", error.message);
+          setRole(null);
+        } else {
+          setRole(data.role as UserRole);
+        }
+      }
+    };
+
+    fetchRole();
+
+    return () => {
+      mounted = false;
+    };
+  }, [session?.user.id]);
+
+  // Daftar akun
   const signUp = async (email: string, password: string) => {
     const { error } = await supabase.auth.signUp({
       email,
@@ -54,7 +89,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   };
 
-  // Sign In
+  // Login
   const signIn = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({
       email,
@@ -66,7 +101,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   };
 
-  // Sign Out
+  // Logout
   const signOut = async () => {
     const { error } = await supabase.auth.signOut();
 
@@ -80,7 +115,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         session,
         user: session?.user ?? null,
-        loading,
+        role,
+        loading: loading || (!!session && role === null),
         signUp,
         signIn,
         signOut,

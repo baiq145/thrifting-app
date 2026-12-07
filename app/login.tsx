@@ -1,25 +1,37 @@
 import { useAuth } from "@/context/AuthContext";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 export default function LoginScreen() {
-  const { signIn } = useAuth();
+  const { signIn, user, role, loading: authLoading } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    if (!user || authLoading || !role) return;
+
+    if (role === "admin") {
+      router.replace("/admin" as any);
+    } else if (role === "seller") {
+      router.replace("/seller" as any);
+    } else if (role === "buyer") {
+      router.replace("/buyer" as any);
+    }
+  }, [user, role, authLoading]);
+
   const handleLogin = async () => {
-    if (!email || !password) {
+    if (!email.trim() || !password) {
       Alert.alert("Login", "Email dan password wajib diisi.");
       return;
     }
@@ -35,12 +47,7 @@ export default function LoginScreen() {
       return;
     }
 
-    Alert.alert("Berhasil", "Login berhasil.", [
-      {
-        text: "OK",
-        onPress: () => router.replace("./"),
-      },
-    ]);
+    Alert.alert("Berhasil", "Login berhasil. Mengarahkan ke dashboard...");
   };
 
   return (

@@ -21,7 +21,7 @@ import type { ProductCategory, ThriftProduct } from "@/types/product";
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { signOut } = useAuth();
+  const { signOut, user, role } = useAuth();
 
   // =====================================================
   // LOGOUT
@@ -35,7 +35,21 @@ export default function HomeScreen() {
       return;
     }
 
-    router.replace("./login");
+    router.replace("/login" as any);
+  };
+
+  // =====================================================
+  // MENUJU DASHBOARD SESUAI ROLE
+  // =====================================================
+
+  const handleDashboard = () => {
+    if (role === "admin") {
+      router.push("/admin" as any);
+    } else if (role === "seller") {
+      router.push("/seller" as any);
+    } else if (role === "buyer") {
+      router.push("/buyer" as any);
+    }
   };
 
   // =====================================================
@@ -65,10 +79,6 @@ export default function HomeScreen() {
       setLoading(true);
       setError("");
 
-      // =================================================
-      // SELECT DATA DARI SUPABASE
-      // =================================================
-
       const supabaseProducts = await getProductsFromSupabase();
 
       if (supabaseProducts.length > 0) {
@@ -81,10 +91,6 @@ export default function HomeScreen() {
         setProducts(supabaseProducts);
         return;
       }
-
-      // =================================================
-      // FALLBACK KE API MODUL 3
-      // =================================================
 
       console.log("Supabase kosong. Mengambil data dari API...");
 
@@ -99,10 +105,6 @@ export default function HomeScreen() {
       }
     } catch (error) {
       console.log("Supabase SELECT gagal:", error);
-
-      // =================================================
-      // FALLBACK KE API MODUL 3
-      // =================================================
 
       try {
         const apiProducts = await getThriftProducts();
@@ -142,7 +144,6 @@ export default function HomeScreen() {
       setRefreshing(true);
       setError("");
 
-      // SELECT ULANG DARI SUPABASE
       const supabaseProducts = await getProductsFromSupabase();
 
       if (supabaseProducts.length > 0) {
@@ -156,7 +157,6 @@ export default function HomeScreen() {
         return;
       }
 
-      // FALLBACK KE API
       const apiProducts = await getThriftProducts();
 
       if (Array.isArray(apiProducts) && apiProducts.length > 0) {
@@ -241,7 +241,6 @@ export default function HomeScreen() {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color="#4F6F52" />
-
         <Text style={styles.loadingText}>Memuat produk...</Text>
       </View>
     );
@@ -274,8 +273,6 @@ export default function HomeScreen() {
         ListHeaderComponent={
           <View>
             <View style={styles.header}>
-              {/* BAGIAN KIRI */}
-
               <View style={styles.headerText}>
                 <Text style={styles.logo}>THRIFTING</Text>
 
@@ -286,11 +283,7 @@ export default function HomeScreen() {
                 </Text>
               </View>
 
-              {/* BAGIAN KANAN */}
-
               <View style={styles.headerActions}>
-                {/* FAVORIT */}
-
                 <Pressable
                   style={styles.favoriteButton}
                   onPress={() => router.push("/favorites")}
@@ -298,13 +291,24 @@ export default function HomeScreen() {
                   <Text style={styles.favoriteIcon}>♡</Text>
                 </Pressable>
 
-                {/* LOGOUT */}
-
                 <Pressable style={styles.logoutButton} onPress={handleLogout}>
                   <Text style={styles.logoutText}>Keluar</Text>
                 </Pressable>
               </View>
             </View>
+
+            {/* DASHBOARD SESUAI ROLE */}
+
+            {user && role && (
+              <Pressable
+                style={styles.dashboardButton}
+                onPress={handleDashboard}
+              >
+                <Text style={styles.dashboardButtonText}>
+                  ☰ Dashboard {role.toUpperCase()}
+                </Text>
+              </Pressable>
+            )}
 
             {/* SEARCH */}
 
@@ -447,9 +451,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
 
-  // =====================================================
   // HEADER
-  // =====================================================
 
   header: {
     paddingTop: 38,
@@ -484,9 +486,7 @@ const styles = StyleSheet.create({
     marginTop: 5,
   },
 
-  // =====================================================
   // TOMBOL KANAN
-  // =====================================================
 
   headerActions: {
     flexDirection: "row",
@@ -522,9 +522,24 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
 
-  // =====================================================
+  // DASHBOARD BUTTON
+
+  dashboardButton: {
+    backgroundColor: "#4F6F52",
+    paddingVertical: 13,
+    paddingHorizontal: 16,
+    borderRadius: 13,
+    marginBottom: 18,
+    alignItems: "center",
+  },
+
+  dashboardButtonText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "800",
+  },
+
   // SEARCH
-  // =====================================================
 
   searchBox: {
     height: 50,
@@ -549,9 +564,7 @@ const styles = StyleSheet.create({
     color: "#26382A",
   },
 
-  // =====================================================
   // KATEGORI
-  // =====================================================
 
   sectionTitle: {
     fontSize: 17,
@@ -585,9 +598,7 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
   },
 
-  // =====================================================
   // INFO
-  // =====================================================
 
   infoBox: {
     backgroundColor: "#FFF7E6",
@@ -601,9 +612,7 @@ const styles = StyleSheet.create({
     color: "#80652B",
   },
 
-  // =====================================================
   // HASIL
-  // =====================================================
 
   resultRow: {
     flexDirection: "row",
@@ -617,9 +626,7 @@ const styles = StyleSheet.create({
     color: "#8A918B",
   },
 
-  // =====================================================
   // LOADING
-  // =====================================================
 
   loadingContainer: {
     flex: 1,
@@ -634,9 +641,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
 
-  // =====================================================
   // EMPTY
-  // =====================================================
 
   emptyContainer: {
     alignItems: "center",
@@ -675,9 +680,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
 
-  // =====================================================
   // FOOTER
-  // =====================================================
 
   footer: {
     alignItems: "center",
