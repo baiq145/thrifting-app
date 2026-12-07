@@ -3,13 +3,13 @@ import { supabase } from "@/services/supabase";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 type Product = {
@@ -116,6 +116,12 @@ export default function BuyerScreen() {
 
       <TouchableOpacity style={styles.homeButton} onPress={handleBackHome}>
         <Text style={styles.homeButtonText}>← Kembali ke Halaman Utama</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.locationButton}
+        onPress={() => router.push("/location")}
+      >
+        <Text style={styles.locationButtonText}>📍 Cek Lokasi Pengiriman</Text>
       </TouchableOpacity>
 
       {/* PROFIL */}
@@ -237,6 +243,19 @@ const styles = StyleSheet.create({
   logoutText: {
     color: "#FFF",
     fontWeight: "700",
+  },
+  locationButton: {
+    backgroundColor: "#DCE8DA",
+    padding: 15,
+    borderRadius: 12,
+    alignItems: "center",
+    marginTop: 12,
+  },
+
+  locationButtonText: {
+    color: "#26382A",
+    fontSize: 14,
+    fontWeight: "800",
   },
 
   // TOMBOL KEMBALI KE HOME
