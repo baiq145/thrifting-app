@@ -1,4 +1,6 @@
-﻿import * as Location from "expo-location";
+﻿import { sendAppNotification } from "@/services/notifications";
+import { supabase } from "@/services/supabase";
+import * as Location from "expo-location";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
@@ -10,8 +12,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { supabase } from "@/services/supabase";
-import { sendAppNotification } from "@/services/notifications";
 
 export default function LocationScreen() {
   const [loading, setLoading] = useState(false);
@@ -28,7 +28,10 @@ export default function LocationScreen() {
       const { status } = await Location.requestForegroundPermissionsAsync();
 
       if (status !== "granted") {
-        Alert.alert("Izin Lokasi Ditolak", "Izinkan akses lokasi agar GPS dapat digunakan.");
+        Alert.alert(
+          "Izin Lokasi Ditolak",
+          "Izinkan akses lokasi agar GPS dapat digunakan.",
+        );
         return;
       }
 
@@ -63,7 +66,7 @@ export default function LocationScreen() {
           setAddress(
             addressParts.length > 0
               ? addressParts.join(", ")
-              : "Alamat tidak tersedia."
+              : "Alamat tidak tersedia.",
           );
         } else {
           setAddress("Alamat tidak tersedia.");
@@ -77,13 +80,16 @@ export default function LocationScreen() {
       try {
         await sendAppNotification(
           "Lokasi Berhasil Diakses",
-          "Lokasi GPS pengiriman berhasil diperoleh."
+          "Lokasi GPS pengiriman berhasil diperoleh.",
         );
       } catch (error) {
         console.log("Notifikasi lokasi gagal:", error);
       }
     } catch {
-      Alert.alert("Gagal Mengambil Lokasi", "Pastikan GPS perangkat aktif dan coba lagi.");
+      Alert.alert(
+        "Gagal Mengambil Lokasi",
+        "Pastikan GPS perangkat aktif dan coba lagi.",
+      );
     } finally {
       setLoading(false);
     }
@@ -98,7 +104,10 @@ export default function LocationScreen() {
     try {
       setSaving(true);
 
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
 
       if (userError || !user) {
         Alert.alert("Gagal", "Silakan login kembali.");
@@ -119,17 +128,20 @@ export default function LocationScreen() {
       if (error || !data) {
         Alert.alert(
           "Gagal Menyimpan Lokasi",
-          error?.message || "Data profil tidak ditemukan."
+          error?.message || "Data profil tidak ditemukan.",
         );
         return;
       }
 
-      Alert.alert("Berhasil", "Alamat dan koordinat pengiriman berhasil disimpan.");
+      Alert.alert(
+        "Berhasil",
+        "Alamat dan koordinat pengiriman berhasil disimpan.",
+      );
 
       try {
         await sendAppNotification(
           "Lokasi Berhasil Disimpan",
-          "Alamat pengiriman kamu berhasil diperbarui."
+          "Alamat pengiriman kamu berhasil diperbarui.",
         );
       } catch (error) {
         console.log("Notifikasi penyimpanan gagal:", error);
@@ -167,7 +179,7 @@ export default function LocationScreen() {
           {loading ? (
             <ActivityIndicator color="#FFFFFF" />
           ) : (
-            <Text style={styles.buttonText}>Ambil Lokasi GPS</Text>
+            <Text style={styles.buttonText}>Lokasi Saya</Text>
           )}
         </TouchableOpacity>
       </View>
@@ -175,6 +187,7 @@ export default function LocationScreen() {
       {latitude !== null && longitude !== null && (
         <View style={styles.resultCard}>
           <Text style={styles.resultTitle}>Lokasi Berhasil Ditemukan</Text>
+          
 
           <Text style={styles.label}>Latitude</Text>
           <Text style={styles.value}>{latitude}</Text>
@@ -184,11 +197,15 @@ export default function LocationScreen() {
 
           <Text style={styles.label}>Accuracy</Text>
           <Text style={styles.value}>
-            {accuracy !== null ? `${accuracy.toFixed(2)} meter` : "Tidak tersedia"}
+            {accuracy !== null
+              ? `${accuracy.toFixed(2)} meter`
+              : "Tidak tersedia"}
           </Text>
 
           <Text style={styles.label}>Alamat</Text>
-          <Text style={styles.value}>{address || "Mencari informasi alamat..."}</Text>
+          <Text style={styles.value}>
+            {address || "Mencari informasi alamat..."}
+          </Text>
 
           <TouchableOpacity
             style={styles.saveButton}

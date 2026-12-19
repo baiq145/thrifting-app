@@ -1,3 +1,4 @@
+
 {
   "expo": {
     "name": "project_mobile",
@@ -11,6 +12,8 @@
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "com.baiqdila.project_mobile",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -34,11 +37,24 @@
         }
       ],
       "expo-image",
-      "expo-notifications"
+      "expo-notifications",
+      "expo-secure-store",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "624dc0c1-5bbb-45ef-af11-f660c94b14da"
+      }
+    },
+    "owner": "baiqdilas-team"
   }
 }
