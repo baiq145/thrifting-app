@@ -115,13 +115,13 @@ export default function BuyerScreen() {
       {/* TOMBOL KEMBALI KE HOME */}
 
       <TouchableOpacity style={styles.homeButton} onPress={handleBackHome}>
-        <Text style={styles.homeButtonText}>â† Kembali ke Halaman Utama</Text>
+        <Text style={styles.homeButtonText}>Kembali ke Halaman Utama</Text>
       </TouchableOpacity>
       <TouchableOpacity
         style={styles.locationButton}
         onPress={() => router.push("/location")}
       >
-        <Text style={styles.locationButtonText}>ðŸ“ Cek Lokasi Pengiriman</Text>
+        <Text style={styles.locationButtonText}>Cek Lokasi Pengiriman</Text>
       </TouchableOpacity>
       <TouchableOpacity
         style={styles.notificationButton}
@@ -408,4 +408,3 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
 });
-

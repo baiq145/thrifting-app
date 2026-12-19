@@ -296,9 +296,7 @@ export default function HomeScreen() {
                 </Pressable>
               </View>
             </View>
-
             {/* DASHBOARD SESUAI ROLE */}
-
             {user && role && (
               <Pressable
                 style={styles.dashboardButton}
@@ -310,8 +308,17 @@ export default function HomeScreen() {
               </Pressable>
             )}
 
-            {/* SEARCH */}
+            {/* MENU NOTIFIKASI */}
+            <Pressable
+              style={styles.dashboardButton}
+              onPress={() => router.push("/notification-test" as any)}
+            >
+              <Text style={styles.dashboardButtonText}>
+                🔔 Pengujian Notifikasi
+              </Text>
+            </Pressable>
 
+            {/* SEARCH */}
             <View style={styles.searchBox}>
               <Text style={styles.searchIcon}>🔍</Text>
 
@@ -323,11 +330,8 @@ export default function HomeScreen() {
                 style={styles.searchInput}
               />
             </View>
-
             {/* KATEGORI */}
-
             <Text style={styles.sectionTitle}>Kategori</Text>
-
             <FlatList
               horizontal
               data={categories}
@@ -357,17 +361,13 @@ export default function HomeScreen() {
                 );
               }}
             />
-
             {/* INFO */}
-
             {error !== "" && (
               <View style={styles.infoBox}>
                 <Text style={styles.infoText}>{error}</Text>
               </View>
             )}
-
             {/* JUMLAH PRODUK */}
-
             <View style={styles.resultRow}>
               <Text style={styles.sectionTitle}>Produk Pilihan</Text>
 
@@ -432,6 +432,37 @@ export default function HomeScreen() {
 // =======================================================
 
 const styles = StyleSheet.create({
+  //BARU
+  aboutButton: {
+    backgroundColor: "#E8EDE5",
+    padding: 12,
+    borderRadius: 12,
+    marginBottom: 18,
+    alignItems: "center",
+  },
+
+  aboutButtonText: {
+    color: "#4F6F52",
+    fontSize: 14,
+    fontWeight: "bold",
+  },
+
+  //tombol calendar baru
+
+  calendarButton: {
+    backgroundColor: "#4F6F52",
+    padding: 12,
+    borderRadius: 12,
+    marginBottom: 18,
+    alignItems: "center",
+  },
+
+  documentButtonText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "bold",
+  },
+
   container: {
     flex: 1,
     backgroundColor: "#F7F8F5",

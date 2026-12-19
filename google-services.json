@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "615150689437",
+    "project_id": "thrifting-8a0b6",
+    "storage_bucket": "thrifting-8a0b6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:615150689437:android:d8254218cc7ccb585c4874",
+        "android_client_info": {
+          "package_name": "com.baiqdila.project_mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC06LC0ubpQdMZ9jDvXM9neknRoMdKUfcA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
