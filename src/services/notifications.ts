@@ -1,6 +1,7 @@
 ﻿import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
+import { Platform } from "react-native";
 
 // Menampilkan notifikasi ketika aplikasi sedang dibuka
 Notifications.setNotificationHandler({
@@ -152,4 +153,57 @@ export async function cancelScheduledNotification(
   notificationId: string,
 ): Promise<void> {
   await Notifications.cancelScheduledNotificationAsync(notificationId);
+}
+
+// DEMO: NOTIFIKASI BERBASIS KONDISI DATA PESANAN
+const ORDER_NOTIFICATION_KEY = "thriftly-active-orders";
+
+export async function syncOrderConditionNotification(
+  orderCount: number,
+): Promise<void> {
+  const granted = await requestNotificationPermission();
+
+  if (!granted) return;
+
+  // Channel Android
+  if (Platform.OS === "android") {
+    await Notifications.setNotificationChannelAsync("order-status", {
+      name: "Status Pesanan",
+      importance: Notifications.AndroidImportance.DEFAULT,
+    });
+  }
+
+  // Periksa notifikasi yang sedang tampil
+  const presented = await Notifications.getPresentedNotificationsAsync();
+
+  const existing = presented.find(
+    (item) =>
+      item.request.content.data?.notificationKey === ORDER_NOTIFICATION_KEY,
+  );
+
+  // Jika kondisi tidak terpenuhi, hilangkan notifikasi
+  if (orderCount === 0) {
+    if (existing) {
+      await Notifications.dismissNotificationAsync(existing.request.identifier);
+    }
+    return;
+  }
+
+  // Jika notifikasi sudah ada, jangan membuat duplikat
+  if (existing) return;
+
+  // Jika kondisi terpenuhi, tampilkan notifikasi
+  await Notifications.scheduleNotificationAsync({
+    content: {
+      title: "Pesanan Thriftly",
+      body: `Kamu memiliki ${orderCount} pesanan. Cek riwayat pesananmu!`,
+      data: {
+        notificationKey: ORDER_NOTIFICATION_KEY,
+        route: "/buyer",
+      },
+      sound: "default",
+      ...(Platform.OS === "android" ? { channelId: "order-status" } : {}),
+    },
+    trigger: null,
+  });
 }

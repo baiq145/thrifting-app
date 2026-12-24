@@ -169,7 +169,7 @@ export default function ProductDetailScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.errorEmoji}>
-          😕
+          !
         </Text>
 
         <Text style={styles.errorTitle}>
@@ -226,9 +226,7 @@ export default function ProductDetailScreen() {
             }
           }}
         >
-          <Text style={styles.backIcon}>
-            ‹
-          </Text>
+          <Text style={styles.backIcon}>{"‹"}</Text>
         </Pressable>
 
         <Text style={styles.pageTitle}>
@@ -337,17 +335,28 @@ export default function ProductDetailScreen() {
           </Text>
         </View>
 
-        {/* TOMBOL */}
+        {/* TOMBOL BELI */}
         <Pressable
           style={styles.buyButton}
+          disabled={!product.isAvailable}
           onPress={() =>
-            toggleFavorite(product)
+            router.push({
+              pathname: "/checkout",
+              params: {
+                id: product.id,
+                name: product.name,
+                price: String(product.price),
+                image: product.image || "",
+                emoji: product.emoji || "",
+                category: product.category,
+                condition: product.condition,
+                size: product.size,
+              },
+            } as any)
           }
         >
           <Text style={styles.buyButtonText}>
-            {favorite
-              ? "♥  Hapus dari Favorit"
-              : "♡  Tambahkan ke Favorit"}
+            {product.isAvailable ? "Beli Sekarang" : "Produk Tidak Tersedia"}
           </Text>
         </Pressable>
       </View>
