@@ -69,7 +69,9 @@ export default function HomeScreen() {
 
     const seen = new Set<string>();
     const uniqueProducts = combined.filter((item) => {
-      const name = String(item.name ?? "").trim().toLowerCase();
+      const name = String(item.name ?? "")
+        .trim()
+        .toLowerCase();
 
       if (!name || seen.has(name)) {
         return false;
@@ -149,8 +151,7 @@ export default function HomeScreen() {
         color.includes(normalizedSearch);
 
       const matchesCategory =
-        selectedCategory === "Semua" ||
-        product.category === selectedCategory;
+        selectedCategory === "Semua" || product.category === selectedCategory;
 
       return matchesSearch && matchesCategory;
     });
@@ -158,7 +159,9 @@ export default function HomeScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.loadingContainer, { backgroundColor: theme.background }]}>
+      <View
+        style={[styles.loadingContainer, { backgroundColor: theme.background }]}
+      >
         <ActivityIndicator size="large" color={theme.green} />
         <Text style={[styles.loadingText, { color: theme.muted }]}>
           Menyiapkan koleksi Thriftly...
@@ -201,7 +204,10 @@ export default function HomeScreen() {
 
               <View style={styles.headerActions}>
                 <Pressable
-                  style={[styles.smallAction, { backgroundColor: theme.softGreen }]}
+                  style={[
+                    styles.smallAction,
+                    { backgroundColor: theme.softGreen },
+                  ]}
                   onPress={() => setIsDark((value) => !value)}
                   accessibilityLabel="Ganti tema"
                 >
@@ -211,7 +217,10 @@ export default function HomeScreen() {
                 </Pressable>
 
                 <Pressable
-                  style={[styles.iconAction, { backgroundColor: theme.softGreen }]}
+                  style={[
+                    styles.iconAction,
+                    { backgroundColor: theme.softGreen },
+                  ]}
                   onPress={() => router.push("/favorites" as any)}
                   accessibilityLabel="Favorit"
                 >
@@ -234,15 +243,40 @@ export default function HomeScreen() {
                 Koleksi pilihan untuk hari ini
               </Text>
 
-              <Pressable
-                style={[styles.notificationButton, { borderColor: theme.border }]}
-                onPress={() => router.push("/notifications" as any)}
-              >
-                <View style={styles.notificationDot} />
-                <Text style={[styles.notificationText, { color: theme.text }]}>
-                  Notifikasi
-                </Text>
-              </Pressable>
+              <View style={styles.utilityActions}>
+                <Pressable
+                  style={[
+                    styles.dashboardButton,
+                    {
+                      backgroundColor: theme.softGreen,
+                      borderColor: theme.border,
+                    },
+                  ]}
+                  onPress={() => router.push("/buyer" as any)}
+                  accessibilityLabel="Dashboard Buyer"
+                >
+                  <Text
+                    style={[styles.dashboardButtonText, { color: theme.green }]}
+                  >
+                    Dashboard
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  style={[
+                    styles.notificationButton,
+                    { borderColor: theme.border },
+                  ]}
+                  onPress={() => router.push("/notifications" as any)}
+                >
+                  <View style={styles.notificationDot} />
+                  <Text
+                    style={[styles.notificationText, { color: theme.text }]}
+                  >
+                    Notifikasi
+                  </Text>
+                </Pressable>
+              </View>
             </View>
 
             <View
@@ -289,9 +323,7 @@ export default function HomeScreen() {
                     style={[
                       styles.categoryButton,
                       {
-                        backgroundColor: active
-                          ? theme.green
-                          : theme.softGreen,
+                        backgroundColor: active ? theme.green : theme.softGreen,
                       },
                     ]}
                   >
@@ -351,7 +383,7 @@ export default function HomeScreen() {
         ListFooterComponent={
           <View style={styles.footer}>
             <Text style={[styles.footerText, { color: theme.muted }]}>
-              THRIFTLY  |  Fashion lebih bijak
+              THRIFTLY | Fashion lebih bijak
             </Text>
           </View>
         }
@@ -446,6 +478,21 @@ const styles = StyleSheet.create({
   welcomeText: {
     flex: 1,
     fontSize: 11,
+  },
+  utilityActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  dashboardButton: {
+    paddingHorizontal: 9,
+    paddingVertical: 7,
+    borderWidth: 1,
+    borderRadius: 18,
+  },
+  dashboardButtonText: {
+    fontSize: 10,
+    fontWeight: "700",
   },
   notificationButton: {
     flexDirection: "row",

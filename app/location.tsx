@@ -1,4 +1,4 @@
-﻿import { sendAppNotification } from "@/services/notifications";
+import { sendAppNotification } from "@/services/notifications";
 import { supabase } from "@/services/supabase";
 import * as Location from "expo-location";
 import { router } from "expo-router";
@@ -165,7 +165,7 @@ export default function LocationScreen() {
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.locationIcon}>📍</Text>
+        <Text style={styles.locationIcon}>??</Text>
         <Text style={styles.cardTitle}>Lokasi Saya</Text>
         <Text style={styles.description}>
           Tekan tombol di bawah untuk mengambil lokasi perangkat kamu.
@@ -187,7 +187,8 @@ export default function LocationScreen() {
       {latitude !== null && longitude !== null && (
         <View style={styles.resultCard}>
           <Text style={styles.resultTitle}>Lokasi Berhasil Ditemukan</Text>
-          
+
+
 
           <Text style={styles.label}>Latitude</Text>
           <Text style={styles.value}>{latitude}</Text>

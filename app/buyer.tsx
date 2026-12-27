@@ -102,17 +102,11 @@ export default function BuyerScreen() {
   const getStatusStyle = (status: string) => {
     const normalized = status.toLowerCase();
 
-    if (
-      normalized.includes("selesai") ||
-      normalized.includes("completed")
-    ) {
+    if (normalized.includes("selesai") || normalized.includes("completed")) {
       return styles.statusCompleted;
     }
 
-    if (
-      normalized.includes("batal") ||
-      normalized.includes("cancel")
-    ) {
+    if (normalized.includes("batal") || normalized.includes("cancel")) {
       return styles.statusCancelled;
     }
 
@@ -135,10 +129,7 @@ export default function BuyerScreen() {
           </Text>
         </View>
 
-        <TouchableOpacity
-          style={styles.logoutButton}
-          onPress={handleLogout}
-        >
+        <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
           <Text style={styles.logoutText}>Keluar</Text>
         </TouchableOpacity>
       </View>
@@ -204,7 +195,7 @@ export default function BuyerScreen() {
 
         <TouchableOpacity
           style={styles.menuCard}
-          onPress={() => router.push("/notifications" as any)}
+          onPress={() => router.push("/notification-test" as any)}
         >
           <View style={[styles.menuIcon, { backgroundColor: "#F8EEDB" }]}>
             <Text style={styles.menuIconText}>♧</Text>
@@ -226,8 +217,16 @@ export default function BuyerScreen() {
 
         <TouchableOpacity
           style={styles.menuCard}
-          onPress={handleBackHome}
+          onPress={() => router.push("/notification-test" as any)}
         >
+          <View style={[styles.menuIcon, { backgroundColor: "#E5EAF5" }]}>
+            <Text style={styles.menuIconText}>♧</Text>
+          </View>
+          <Text style={styles.menuTitle}>Push Token</Text>
+          <Text style={styles.menuDescription}>Uji notifikasi</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.menuCard} onPress={handleBackHome}>
           <View style={[styles.menuIcon, { backgroundColor: "#E7EAF5" }]}>
             <Text style={styles.menuIconText}>⌂</Text>
           </View>
@@ -264,9 +263,7 @@ export default function BuyerScreen() {
 
             <View style={styles.productInfo}>
               <Text style={styles.productName}>{product.name}</Text>
-              <Text style={styles.productCategory}>
-                {product.category}
-              </Text>
+              <Text style={styles.productCategory}>{product.category}</Text>
               <Text style={styles.productPrice}>
                 {formatRupiah(product.price)}
               </Text>
@@ -299,9 +296,7 @@ export default function BuyerScreen() {
         orders.map((order) => (
           <View key={order.id} style={styles.orderCard}>
             <View style={styles.orderTop}>
-              <Text style={styles.orderNumber}>
-                Pesanan #{order.id}
-              </Text>
+              <Text style={styles.orderNumber}>Pesanan #{order.id}</Text>
 
               <View style={[styles.statusBadge, getStatusStyle(order.status)]}>
                 <Text style={styles.statusText}>{order.status}</Text>
@@ -327,14 +322,11 @@ export default function BuyerScreen() {
         {loading ? (
           <ActivityIndicator color="#FFFFFF" />
         ) : (
-          <Text style={styles.refreshText}>↻  Muat Ulang Data</Text>
+          <Text style={styles.refreshText}>↻ Muat Ulang Data</Text>
         )}
       </TouchableOpacity>
 
-      <TouchableOpacity
-        style={styles.homeButton}
-        onPress={handleBackHome}
-      >
+      <TouchableOpacity style={styles.homeButton} onPress={handleBackHome}>
         <Text style={styles.homeButtonText}>Kembali ke Beranda</Text>
       </TouchableOpacity>
 
