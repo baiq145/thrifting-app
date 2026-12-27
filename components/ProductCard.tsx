@@ -1,4 +1,4 @@
-import React from "react";
+﻿import { router } from "expo-router";
 import {
   Image,
   Pressable,
@@ -6,91 +6,98 @@ import {
   Text,
   View,
 } from "react-native";
-import { useRouter } from "expo-router";
 
-import type { ThriftProduct } from "@/types/product";
-import { formatRupiah } from "@/data/products";
+import { colors } from "@/styles";
 import { useFavorites } from "@/context/FavoritesContext";
+import { formatRupiah } from "@/data/products";
+import type { ThriftProduct } from "@/types/product";
 
 type ProductCardProps = {
   product: ThriftProduct;
+  onPress?: () => void;
 };
 
-export default function ProductCard({ product }: ProductCardProps) {
-  const router = useRouter();
+export default function ProductCard({
+  product,
+  onPress,
+}: ProductCardProps) {
   const { toggleFavorite, isFavorite } = useFavorites();
-
   const favorite = isFavorite(product.id);
 
-  const handlePress = () => {
+  function handlePress() {
+    if (onPress) {
+      onPress();
+      return;
+    }
+
     router.push({
       pathname: "/product/[id]",
       params: {
         id: product.id,
+        name: product.name,
+        category: product.category,
+        price: String(product.price),
+        condition: product.condition,
+        size: product.size,
+        color: product.color,
+        description: product.description,
+        emoji: product.emoji,
+        isAvailable: String(product.isAvailable),
+        image: product.image ?? "",
       },
     });
-  };
+  }
 
   return (
-    <Pressable
-      onPress={handlePress}
-      style={({ pressed }) => [
-        styles.card,
-        pressed && styles.cardPressed,
-      ]}
-    >
-      {/* GAMBAR PRODUK */}
-      <View style={styles.imageWrapper}>
-        <View style={styles.imageContainer}>
-          {product.image ? (
-            <Image
-              source={{ uri: product.image }}
-              style={styles.image}
-              resizeMode="cover"
-            />
-          ) : (
-            <Text style={styles.emoji}>
-              {product.emoji}
+    <Pressable style={styles.card} onPress={handlePress}>
+      <View style={styles.imageContainer}>
+        {product.image ? (
+          <Image
+            source={{ uri: product.image }}
+            style={styles.image}
+            resizeMode="cover"
+            fadeDuration={0}
+          />
+        ) : (
+          <View style={styles.placeholder}>
+            <Text style={styles.placeholderText}>
+              {product.category.toUpperCase()}
             </Text>
-          )}
+            <Text style={styles.placeholderName}>
+              {product.name}
+            </Text>
+          </View>
+        )}
+
+        <View style={styles.conditionBadge}>
+          <Text style={styles.conditionText}>
+            {product.condition}
+          </Text>
         </View>
 
-        {/* FAVORITE */}
         <Pressable
           style={styles.favoriteButton}
           onPress={(event) => {
             event.stopPropagation();
             toggleFavorite(product);
           }}
+          accessibilityRole="button"
+          accessibilityLabel={
+            favorite ? "Hapus dari favorit" : "Tambah ke favorit"
+          }
         >
-          <Text
-            style={[
-              styles.favoriteIcon,
-              favorite && styles.favoriteActive,
-            ]}
-          >
+          <Text style={favorite ? styles.favoriteActive : styles.favoriteIcon}>
             {favorite ? "♥" : "♡"}
           </Text>
         </Pressable>
-
-        {/* KONDISI */}
-        <View style={styles.conditionBadge}>
-          <Text style={styles.conditionText}>
-            {product.condition}
-          </Text>
-        </View>
       </View>
 
-      {/* INFORMASI PRODUK */}
       <View style={styles.info}>
-        <Text style={styles.category}>
-          {product.category.toUpperCase()}
+        <Text style={styles.category} numberOfLines={1}>
+          {product.category}
         </Text>
 
-        <Text
-          style={styles.name}
-          numberOfLines={1}
-        >
+        <Text style={styles.name} numberOfLines={2}>
           {product.name}
         </Text>
 
@@ -98,19 +105,19 @@ export default function ProductCard({ product }: ProductCardProps) {
           {formatRupiah(product.price)}
         </Text>
 
-        <View style={styles.metaRow}>
-          <Text style={styles.metaText}>
-            {product.size}
-          </Text>
-
-          <View style={styles.dot} />
-
-          <Text
-            style={styles.metaText}
-            numberOfLines={1}
-          >
+        <View style={styles.detailRow}>
+          <Text style={styles.detail}>Ukuran {product.size}</Text>
+          <View style={styles.separator} />
+          <Text style={styles.detail} numberOfLines={1}>
             {product.color}
           </Text>
+        </View>
+
+        <View style={styles.buyLabel}>
+          <Text style={styles.buyLabelText}>
+            Lihat Produk
+          </Text>
+          <Text style={styles.arrow}>›</Text>
         </View>
       </View>
     </Pressable>
@@ -119,149 +126,131 @@ export default function ProductCard({ product }: ProductCardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 22,
-    padding: 8,
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
     overflow: "hidden",
-
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 3,
-    },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-
-    elevation: 3,
   },
-
-  cardPressed: {
-    opacity: 0.85,
-    transform: [{ scale: 0.98 }],
-  },
-
-  imageWrapper: {
-    position: "relative",
-  },
-
   imageContainer: {
-    width: "100%",
-    height: 130,
-    backgroundColor: "#F0EEE5",
-    borderRadius: 18,
+    height: 170,
+    backgroundColor: "#F0F2ED",
+    position: "relative",
     overflow: "hidden",
-    alignItems: "center",
-    justifyContent: "center",
   },
-
-  /* INI YANG TADI ERROR */
   image: {
     width: "100%",
     height: "100%",
   },
-
-  emoji: {
-    fontSize: 65,
-    transform: [{ scaleX: 1.15 }],
+  placeholder: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 12,
+    backgroundColor: "#E9EDE5",
+  },
+  placeholderText: {
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 2,
+    color: "#64715F",
+  },
+  placeholderName: {
+    marginTop: 8,
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#344333",
     textAlign: "center",
   },
-
-  favoriteButton: {
-    position: "absolute",
-    top: 8,
-    right: 8,
-
-    width: 34,
-    height: 34,
-
-    borderRadius: 17,
-    backgroundColor: "#FFFFFF",
-
-    alignItems: "center",
-    justifyContent: "center",
-
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-
-    elevation: 3,
-  },
-
-  favoriteIcon: {
-    fontSize: 21,
-    color: "#777777",
-  },
-
-  favoriteActive: {
-    color: "#D95C5C",
-  },
-
   conditionBadge: {
     position: "absolute",
-    left: 8,
-    bottom: 8,
-
+    bottom: 9,
+    left: 9,
     backgroundColor: "#FFFFFF",
-    paddingHorizontal: 8,
+    paddingHorizontal: 9,
     paddingVertical: 5,
-
-    borderRadius: 10,
+    borderRadius: 6,
   },
-
   conditionText: {
-    fontSize: 9,
-    fontWeight: "700",
-    color: "#555555",
-  },
-
-  info: {
-    paddingHorizontal: 4,
-    paddingTop: 10,
-    paddingBottom: 5,
-  },
-
-  category: {
+    color: "#344C38",
     fontSize: 9,
     fontWeight: "800",
-    color: "#78936F",
-    letterSpacing: 0.8,
-    marginBottom: 3,
   },
-
+  favoriteButton: {
+    position: "absolute",
+    top: 9,
+    right: 9,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "#FFFFFF",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  favoriteIcon: {
+    fontSize: 22,
+    color: "#344C38",
+  },
+  favoriteActive: {
+    fontSize: 22,
+    color: "#C94A55",
+  },
+  info: {
+    padding: 12,
+  },
+  category: {
+    fontSize: 10,
+    fontWeight: "800",
+    color: "#71816C",
+    textTransform: "uppercase",
+    letterSpacing: 1,
+  },
   name: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#252525",
-    marginBottom: 5,
+    color: colors.ink,
+    lineHeight: 19,
+    minHeight: 38,
+    marginTop: 5,
   },
-
   price: {
     fontSize: 15,
-    fontWeight: "800",
-    color: "#314D38",
-    marginBottom: 6,
+    fontWeight: "900",
+    color: "#344C38",
+    marginTop: 9,
   },
-
-  metaRow: {
+  detailRow: {
     flexDirection: "row",
     alignItems: "center",
+    marginTop: 7,
   },
-
-  metaText: {
+  detail: {
     fontSize: 10,
-    color: "#777777",
-    flexShrink: 1,
+    color: colors.muted,
   },
-
-  dot: {
+  separator: {
     width: 3,
     height: 3,
     borderRadius: 2,
-    backgroundColor: "#AAAAAA",
-    marginHorizontal: 6,
+    backgroundColor: "#A1AA9D",
+    marginHorizontal: 7,
+  },
+  buyLabel: {
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    marginTop: 11,
+    paddingTop: 9,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  buyLabelText: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: "#344C38",
+  },
+  arrow: {
+    fontSize: 19,
+    color: "#344C38",
   },
 });

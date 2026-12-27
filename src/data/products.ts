@@ -30,7 +30,7 @@ export const fallbackProducts: ThriftProduct[] = [
     color: "Cream",
     description:
       "Kemeja linen bekas dengan kondisi sangat baik. Cocok untuk tampilan casual dan rapi.",
-    emoji: "👔",
+    emoji: "*",
     isAvailable: true,
   },
 
@@ -44,7 +44,7 @@ export const fallbackProducts: ThriftProduct[] = [
     color: "Biru",
     description:
       "Jaket denim klasik dengan bahan yang masih nyaman digunakan untuk aktivitas sehari-hari.",
-    emoji: "🧥",
+    emoji: "*",
     isAvailable: true,
   },
 
@@ -58,7 +58,7 @@ export const fallbackProducts: ThriftProduct[] = [
     color: "Olive",
     description:
       "Celana cargo warna olive dengan banyak kantong dan kondisi masih sangat baik.",
-    emoji: "👖",
+    emoji: "*",
     isAvailable: true,
   },
 
@@ -72,7 +72,7 @@ export const fallbackProducts: ThriftProduct[] = [
     color: "Maroon",
     description:
       "Sweater vintage dengan warna maroon yang cocok untuk gaya santai.",
-    emoji: "🧶",
+    emoji: "*",
     isAvailable: true,
   },
 
@@ -86,7 +86,7 @@ export const fallbackProducts: ThriftProduct[] = [
     color: "Sand",
     description:
       "Cardigan rajut warna sand dengan model sederhana dan mudah dipadukan.",
-    emoji: "🧥",
+    emoji: "*",
     isAvailable: true,
   },
 
@@ -100,7 +100,7 @@ export const fallbackProducts: ThriftProduct[] = [
     color: "Cream",
     description:
       "Tote bag canvas sederhana yang cocok digunakan untuk kegiatan sehari-hari.",
-    emoji: "👜",
+    emoji: "*",
     isAvailable: true,
   },
 
@@ -114,7 +114,7 @@ export const fallbackProducts: ThriftProduct[] = [
     color: "Hitam",
     description:
       "Kaos oversize warna hitam dengan bahan nyaman untuk gaya casual.",
-    emoji: "👕",
+    emoji: "*",
     isAvailable: true,
   },
 
@@ -128,7 +128,7 @@ export const fallbackProducts: ThriftProduct[] = [
     color: "Cream",
     description:
       "Hoodie basic warna cream dengan kondisi baik dan nyaman dipakai.",
-    emoji: "🥼",
+    emoji: "*",
     isAvailable: true,
   },
 
@@ -142,7 +142,7 @@ export const fallbackProducts: ThriftProduct[] = [
     color: "Biru",
     description:
       "Celana jeans model straight dengan warna biru klasik.",
-    emoji: "👖",
+    emoji: "*",
     isAvailable: true,
   },
 
@@ -156,7 +156,7 @@ export const fallbackProducts: ThriftProduct[] = [
     color: "Navy",
     description:
       "Topi baseball warna navy dengan kondisi sangat baik.",
-    emoji: "🧢",
+    emoji: "*",
     isAvailable: true,
   },
 ];
@@ -196,6 +196,7 @@ export function mapApiProductToThrift(product: {
   price: number;
   category: string;
   thumbnail?: string;
+  images?: string[];
 }): ThriftProduct | null {
   let mappedCategory: ProductCategory | null = null;
 
@@ -268,8 +269,8 @@ export function mapApiProductToThrift(product: {
     size: "M",
     color: "Beragam",
     description: product.description,
-    emoji: "👕",
+    emoji: "*",
     isAvailable: true,
-    image: product.thumbnail,
+    image: product.thumbnail || product.images?.[0],
   };
 }

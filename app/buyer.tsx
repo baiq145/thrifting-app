@@ -1,4 +1,5 @@
 ﻿import { useAuth } from "@/context/AuthContext";
+import { syncOrderConditionNotification } from "@/services/notifications";
 import { supabase } from "@/services/supabase";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -32,56 +33,56 @@ export default function BuyerScreen() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // =====================================================
-  // KEMBALI KE HOME
-  // =====================================================
-
   const handleBackHome = () => {
     router.replace("/");
   };
-
-  // =====================================================
-  // LOAD DATA BUYER
-  // =====================================================
 
   const loadBuyerData = async () => {
     if (!user) return;
 
     setLoading(true);
 
-    const [productResult, orderResult] = await Promise.all([
-      supabase
-        .from("products")
-        .select("id, name, category, price")
-        .eq("is_available", true)
-        .limit(5),
+    try {
+      const [productResult, orderResult] = await Promise.all([
+        supabase
+          .from("products")
+          .select("id, name, category, price")
+          .eq("is_available", true)
+          .limit(5),
 
-      supabase
-        .from("orders")
-        .select("id, total_price, status")
-        .eq("buyer_id", user.id)
-        .order("created_at", { ascending: false }),
-    ]);
+        supabase
+          .from("orders")
+          .select("id, total_price, status")
+          .eq("buyer_id", user.id)
+          .order("created_at", { ascending: false }),
+      ]);
 
-    if (productResult.error || orderResult.error) {
-      Alert.alert(
-        "Gagal Memuat Data",
-        "Periksa koneksi dan kebijakan akses database.",
+      if (productResult.error || orderResult.error) {
+        Alert.alert(
+          "Gagal Memuat Data",
+          "Periksa koneksi dan kebijakan akses database.",
+        );
+      }
+
+      setProducts(productResult.data ?? []);
+      setOrders(orderResult.data ?? []);
+
+      syncOrderConditionNotification(orderResult.data?.length ?? 0).catch(
+        (error) => {
+          console.log("Gagal memperbarui notifikasi pesanan:", error);
+        },
       );
+    } catch (error) {
+      console.log("Gagal memuat dashboard buyer:", error);
+      Alert.alert("Kesalahan", "Terjadi kesalahan saat memuat data.");
+    } finally {
+      setLoading(false);
     }
-
-    setProducts(productResult.data ?? []);
-    setOrders(orderResult.data ?? []);
-    setLoading(false);
   };
 
   useEffect(() => {
     loadBuyerData();
   }, [user?.id]);
-
-  // =====================================================
-  // LOGOUT
-  // =====================================================
 
   const handleLogout = async () => {
     const { error } = await signOut();
@@ -94,317 +95,615 @@ export default function BuyerScreen() {
     router.replace("/login");
   };
 
-  // =====================================================
-  // TAMPILAN
-  // =====================================================
+  const formatRupiah = (value: number) => {
+    return `Rp ${Number(value).toLocaleString("id-ID")}`;
+  };
+
+  const getStatusStyle = (status: string) => {
+    const normalized = status.toLowerCase();
+
+    if (
+      normalized.includes("selesai") ||
+      normalized.includes("completed")
+    ) {
+      return styles.statusCompleted;
+    }
+
+    if (
+      normalized.includes("batal") ||
+      normalized.includes("cancel")
+    ) {
+      return styles.statusCancelled;
+    }
+
+    return styles.statusPending;
+  };
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* HEADER */}
       <View style={styles.header}>
         <View>
           <Text style={styles.logo}>THRIFTLY</Text>
-          <Text style={styles.title}>Dashboard Pembeli</Text>
-          <Text style={styles.subtitle}>Temukan pakaian favoritmu.</Text>
+          <Text style={styles.headerTitle}>Dashboard Buyer</Text>
+          <Text style={styles.headerSubtitle}>
+            Temukan fashion favoritmu hari ini.
+          </Text>
         </View>
 
-        <TouchableOpacity style={styles.logout} onPress={handleLogout}>
+        <TouchableOpacity
+          style={styles.logoutButton}
+          onPress={handleLogout}
+        >
           <Text style={styles.logoutText}>Keluar</Text>
         </TouchableOpacity>
       </View>
 
-      {/* TOMBOL KEMBALI KE HOME */}
+      {/* PROFILE CARD */}
+      <View style={styles.profileCard}>
+        <View style={styles.avatar}>
+          <Text style={styles.avatarText}>B</Text>
+        </View>
 
-      <TouchableOpacity style={styles.homeButton} onPress={handleBackHome}>
-        <Text style={styles.homeButtonText}>Kembali ke Halaman Utama</Text>
-      </TouchableOpacity>
-      <TouchableOpacity
-        style={styles.locationButton}
-        onPress={() => router.push("/location")}
-      >
-        <Text style={styles.locationButtonText}>Cek Lokasi Pengiriman</Text>
-      </TouchableOpacity>
-      <TouchableOpacity
-        style={styles.notificationButton}
-        onPress={() => router.push("/notifications")}
-      >
-        <Text style={styles.notificationButtonText}>
-          🔔 Notifikasi Thriftly
-        </Text>
-      </TouchableOpacity>
-
-      {/* PROFIL */}
-
-      <View style={styles.profile}>
-        <Text style={styles.profileLabel}>Selamat datang!</Text>
-        <Text style={styles.email}>{user?.email}</Text>
-        <Text style={styles.role}>ROLE: BUYER</Text>
+        <View style={styles.profileInfo}>
+          <Text style={styles.welcomeLabel}>Selamat datang!</Text>
+          <Text style={styles.email} numberOfLines={1}>
+            {user?.email ?? "Pengguna"}
+          </Text>
+          <View style={styles.roleBadge}>
+            <Text style={styles.roleText}>BUYER ACCOUNT</Text>
+          </View>
+        </View>
       </View>
 
-      {/* RINGKASAN PEMBELIAN */}
+      {/* SUMMARY */}
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>Ringkasan Pembelian</Text>
+        <Text style={styles.sectionCaption}>Aktivitas akunmu</Text>
+      </View>
 
-      <Text style={styles.sectionTitle}>Ringkasan Pembelian</Text>
-
-      {loading ? (
-        <ActivityIndicator size="large" color="#4F6F52" />
-      ) : (
-        <View style={styles.summary}>
-          <Text style={styles.summaryNumber}>{orders.length}</Text>
-          <Text style={styles.summaryLabel}>Total Pesanan Saya</Text>
+      <View style={styles.summaryCard}>
+        <View style={styles.summaryIcon}>
+          <Text style={styles.summaryIconText}>▤</Text>
         </View>
-      )}
 
-      {/* PRODUK TERSEDIA */}
+        <View style={styles.summaryInfo}>
+          <Text style={styles.summaryLabel}>Total Pesanan Saya</Text>
+          {loading ? (
+            <ActivityIndicator size="small" color="#4F6F52" />
+          ) : (
+            <Text style={styles.summaryNumber}>{orders.length}</Text>
+          )}
+          <Text style={styles.summaryDescription}>
+            Jumlah pesanan yang tercatat
+          </Text>
+        </View>
+      </View>
 
-      <Text style={styles.sectionTitle}>Produk Tersedia</Text>
+      {/* QUICK MENU */}
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>Menu Layanan</Text>
+        <Text style={styles.sectionCaption}>Akses cepat</Text>
+      </View>
+
+      <View style={styles.menuGrid}>
+        <TouchableOpacity
+          style={styles.menuCard}
+          onPress={() => router.push("/location" as any)}
+        >
+          <View style={[styles.menuIcon, { backgroundColor: "#E5EFE2" }]}>
+            <Text style={styles.menuIconText}>⌖</Text>
+          </View>
+          <Text style={styles.menuTitle}>Lokasi</Text>
+          <Text style={styles.menuDescription}>Pengiriman</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.menuCard}
+          onPress={() => router.push("/notifications" as any)}
+        >
+          <View style={[styles.menuIcon, { backgroundColor: "#F8EEDB" }]}>
+            <Text style={styles.menuIconText}>♧</Text>
+          </View>
+          <Text style={styles.menuTitle}>Notifikasi</Text>
+          <Text style={styles.menuDescription}>Info terbaru</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.menuCard}
+          onPress={() => router.push("/favorites" as any)}
+        >
+          <View style={[styles.menuIcon, { backgroundColor: "#F6E5E3" }]}>
+            <Text style={styles.menuIconText}>♡</Text>
+          </View>
+          <Text style={styles.menuTitle}>Favorit</Text>
+          <Text style={styles.menuDescription}>Produk pilihan</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.menuCard}
+          onPress={handleBackHome}
+        >
+          <View style={[styles.menuIcon, { backgroundColor: "#E7EAF5" }]}>
+            <Text style={styles.menuIconText}>⌂</Text>
+          </View>
+          <Text style={styles.menuTitle}>Beranda</Text>
+          <Text style={styles.menuDescription}>Lihat produk</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* PRODUCTS */}
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>Produk Tersedia</Text>
+        <Text style={styles.sectionCaption}>Pilihan untukmu</Text>
+      </View>
 
       {loading ? (
-        <ActivityIndicator size="small" color="#4F6F52" />
+        <View style={styles.loadingCard}>
+          <ActivityIndicator size="large" color="#4F6F52" />
+          <Text style={styles.loadingText}>Memuat produk...</Text>
+        </View>
       ) : products.length === 0 ? (
-        <View style={styles.empty}>
-          <Text style={styles.emptyText}>Belum ada produk tersedia.</Text>
+        <View style={styles.emptyCard}>
+          <Text style={styles.emptyIcon}>◇</Text>
+          <Text style={styles.emptyTitle}>Belum Ada Produk</Text>
+          <Text style={styles.emptyText}>
+            Produk yang tersedia akan muncul di sini.
+          </Text>
         </View>
       ) : (
         products.map((product) => (
-          <View key={product.id} style={styles.item}>
-            <Text style={styles.itemTitle}>{product.name}</Text>
-            <Text style={styles.itemDescription}>{product.category}</Text>
-            <Text style={styles.price}>
-              Rp {Number(product.price).toLocaleString("id-ID")}
-            </Text>
+          <View key={product.id} style={styles.productCard}>
+            <View style={styles.productIcon}>
+              <Text style={styles.productIconText}>◇</Text>
+            </View>
+
+            <View style={styles.productInfo}>
+              <Text style={styles.productName}>{product.name}</Text>
+              <Text style={styles.productCategory}>
+                {product.category}
+              </Text>
+              <Text style={styles.productPrice}>
+                {formatRupiah(product.price)}
+              </Text>
+            </View>
+
+            <View style={styles.availableBadge}>
+              <Text style={styles.availableText}>Tersedia</Text>
+            </View>
           </View>
         ))
       )}
 
-      {/* RIWAYAT PESANAN */}
+      {/* ORDER HISTORY */}
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>Riwayat Pesanan</Text>
+        <Text style={styles.sectionCaption}>Pesanan terakhirmu</Text>
+      </View>
 
-      <Text style={styles.sectionTitle}>Riwayat Pesanan</Text>
-
-      {!loading && orders.length === 0 ? (
-        <View style={styles.empty}>
-          <Text style={styles.emptyText}>Kamu belum memiliki pesanan.</Text>
+      {loading ? (
+        <ActivityIndicator size="small" color="#4F6F52" />
+      ) : orders.length === 0 ? (
+        <View style={styles.emptyCard}>
+          <Text style={styles.emptyIcon}>▤</Text>
+          <Text style={styles.emptyTitle}>Belum Ada Pesanan</Text>
+          <Text style={styles.emptyText}>
+            Riwayat pesananmu akan ditampilkan di bagian ini.
+          </Text>
         </View>
       ) : (
-        !loading &&
         orders.map((order) => (
-          <View key={order.id} style={styles.item}>
-            <Text style={styles.itemTitle}>Pesanan #{order.id}</Text>
-            <Text style={styles.itemDescription}>
-              Total: Rp {Number(order.total_price).toLocaleString("id-ID")}
+          <View key={order.id} style={styles.orderCard}>
+            <View style={styles.orderTop}>
+              <Text style={styles.orderNumber}>
+                Pesanan #{order.id}
+              </Text>
+
+              <View style={[styles.statusBadge, getStatusStyle(order.status)]}>
+                <Text style={styles.statusText}>{order.status}</Text>
+              </View>
+            </View>
+
+            <View style={styles.orderDivider} />
+
+            <Text style={styles.orderLabel}>Total pembayaran</Text>
+            <Text style={styles.orderPrice}>
+              {formatRupiah(order.total_price)}
             </Text>
-            <Text style={styles.status}>Status: {order.status}</Text>
           </View>
         ))
       )}
 
-      {/* REFRESH */}
-
-      <TouchableOpacity style={styles.refresh} onPress={loadBuyerData}>
-        <Text style={styles.refreshText}>Muat Ulang Data</Text>
+      {/* ACTIONS */}
+      <TouchableOpacity
+        style={styles.refreshButton}
+        onPress={loadBuyerData}
+        disabled={loading}
+      >
+        {loading ? (
+          <ActivityIndicator color="#FFFFFF" />
+        ) : (
+          <Text style={styles.refreshText}>↻  Muat Ulang Data</Text>
+        )}
       </TouchableOpacity>
+
+      <TouchableOpacity
+        style={styles.homeButton}
+        onPress={handleBackHome}
+      >
+        <Text style={styles.homeButtonText}>Kembali ke Beranda</Text>
+      </TouchableOpacity>
+
+      <Text style={styles.footer}>
+        THRIFTLY {"\u2022"} Temukan gaya, gunakan kembali.
+      </Text>
     </ScrollView>
   );
 }
 
-// =======================================================
-// STYLE
-// =======================================================
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F7F8F5",
-    padding: 20,
+    backgroundColor: "#F5F7F3",
   },
-
+  content: {
+    paddingHorizontal: 20,
+    paddingTop: 55,
+    paddingBottom: 40,
+  },
   header: {
-    marginTop: 45,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 25,
+  },
+  logo: {
+    color: "#4F6F52",
+    fontSize: 12,
+    fontWeight: "900",
+    letterSpacing: 3,
+  },
+  headerTitle: {
+    color: "#26382A",
+    fontSize: 26,
+    fontWeight: "900",
+    marginTop: 7,
+  },
+  headerSubtitle: {
+    color: "#858C84",
+    fontSize: 13,
+    marginTop: 5,
+  },
+  logoutButton: {
+    backgroundColor: "#E9EDE7",
+    paddingHorizontal: 15,
+    paddingVertical: 11,
+    borderRadius: 10,
+  },
+  logoutText: {
+    color: "#344638",
+    fontWeight: "800",
+    fontSize: 12,
+  },
+  profileCard: {
+    backgroundColor: "#304B38",
+    borderRadius: 18,
+    padding: 20,
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 27,
+  },
+  avatar: {
+    width: 53,
+    height: 53,
+    borderRadius: 17,
+    backgroundColor: "#DCE8DA",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 15,
+  },
+  avatarText: {
+    color: "#304B38",
+    fontSize: 24,
+    fontWeight: "900",
+  },
+  profileInfo: {
+    flex: 1,
+  },
+  welcomeLabel: {
+    color: "#DCE8DA",
+    fontSize: 12,
+  },
+  email: {
+    color: "#FFFFFF",
+    fontWeight: "800",
+    fontSize: 14,
+    marginTop: 5,
+  },
+  roleBadge: {
+    alignSelf: "flex-start",
+    backgroundColor: "#49664D",
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 6,
+    marginTop: 9,
+  },
+  roleText: {
+    color: "#FFFFFF",
+    fontSize: 9,
+    fontWeight: "900",
+    letterSpacing: 1,
+  },
+  sectionHeader: {
+    marginBottom: 13,
+    marginTop: 3,
+  },
+  sectionTitle: {
+    color: "#26382A",
+    fontSize: 18,
+    fontWeight: "900",
+  },
+  sectionCaption: {
+    color: "#929990",
+    fontSize: 12,
+    marginTop: 4,
+  },
+  summaryCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E7EBE4",
+    padding: 18,
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 27,
+  },
+  summaryIcon: {
+    width: 53,
+    height: 53,
+    borderRadius: 15,
+    backgroundColor: "#E5EFE2",
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 15,
+  },
+  summaryIconText: {
+    color: "#4F6F52",
+    fontSize: 28,
+    fontWeight: "800",
+  },
+  summaryInfo: {
+    flex: 1,
+  },
+  summaryLabel: {
+    color: "#747C74",
+    fontSize: 12,
+  },
+  summaryNumber: {
+    color: "#304B38",
+    fontSize: 27,
+    fontWeight: "900",
+    marginTop: 2,
+  },
+  summaryDescription: {
+    color: "#9A9F99",
+    fontSize: 11,
+    marginTop: 2,
+  },
+  menuGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    marginBottom: 27,
+  },
+  menuCard: {
+    width: "48%",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: "#E7EBE4",
+    padding: 15,
+    marginBottom: 12,
+  },
+  menuIcon: {
+    width: 43,
+    height: 43,
+    borderRadius: 13,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  menuIconText: {
+    color: "#304B38",
+    fontSize: 25,
+    fontWeight: "700",
+  },
+  menuTitle: {
+    color: "#26382A",
+    fontSize: 14,
+    fontWeight: "800",
+  },
+  menuDescription: {
+    color: "#929990",
+    fontSize: 11,
+    marginTop: 4,
+  },
+  loadingCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 14,
+    padding: 25,
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  loadingText: {
+    color: "#858C84",
+    fontSize: 12,
+    marginTop: 10,
+  },
+  emptyCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: "#E7EBE4",
+    padding: 23,
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  emptyIcon: {
+    color: "#8CA58A",
+    fontSize: 30,
+    marginBottom: 8,
+  },
+  emptyTitle: {
+    color: "#344638",
+    fontSize: 14,
+    fontWeight: "800",
+  },
+  emptyText: {
+    color: "#929990",
+    fontSize: 12,
+    textAlign: "center",
+    lineHeight: 19,
+    marginTop: 6,
+  },
+  productCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#E7EBE4",
+    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  productIcon: {
+    width: 45,
+    height: 45,
+    borderRadius: 12,
+    backgroundColor: "#EAF0E7",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 12,
+  },
+  productIconText: {
+    color: "#4F6F52",
+    fontSize: 25,
+  },
+  productInfo: {
+    flex: 1,
+  },
+  productName: {
+    color: "#26382A",
+    fontSize: 14,
+    fontWeight: "800",
+  },
+  productCategory: {
+    color: "#929990",
+    fontSize: 11,
+    marginTop: 4,
+  },
+  productPrice: {
+    color: "#4F6F52",
+    fontSize: 13,
+    fontWeight: "900",
+    marginTop: 6,
+  },
+  availableBadge: {
+    backgroundColor: "#E5EFE2",
+    borderRadius: 7,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    marginLeft: 5,
+  },
+  availableText: {
+    color: "#4F6F52",
+    fontSize: 9,
+    fontWeight: "800",
+  },
+  orderCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#E7EBE4",
+    padding: 16,
+    marginBottom: 10,
+  },
+  orderTop: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
   },
-
-  logo: {
-    color: "#4F6F52",
-    fontWeight: "900",
-    letterSpacing: 2,
-    fontSize: 12,
-  },
-
-  title: {
-    color: "#26382A",
-    fontSize: 25,
-    fontWeight: "900",
-    marginTop: 8,
-  },
-
-  subtitle: {
-    color: "#777",
-    marginTop: 5,
-  },
-
-  logout: {
-    backgroundColor: "#26382A",
-    padding: 12,
-    borderRadius: 10,
-  },
-
-  logoutText: {
-    color: "#FFF",
-    fontWeight: "700",
-  },
-  locationButton: {
-    backgroundColor: "#DCE8DA",
-    padding: 15,
-    borderRadius: 12,
-    alignItems: "center",
-    marginTop: 12,
-  },
-
-  locationButtonText: {
+  orderNumber: {
     color: "#26382A",
     fontSize: 14,
     fontWeight: "800",
   },
-
-  // TOMBOL KEMBALI KE HOME
-
-  homeButton: {
-    backgroundColor: "#4F6F52",
-    padding: 15,
-    borderRadius: 12,
-    alignItems: "center",
-    marginTop: 22,
+  statusBadge: {
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 7,
   },
-
-  homeButtonText: {
-    color: "#FFF",
-    fontSize: 14,
+  statusPending: {
+    backgroundColor: "#F8EEDB",
+  },
+  statusCompleted: {
+    backgroundColor: "#E5EFE2",
+  },
+  statusCancelled: {
+    backgroundColor: "#F6E5E3",
+  },
+  statusText: {
+    color: "#59625B",
+    fontSize: 10,
     fontWeight: "800",
   },
-
-  profile: {
-    backgroundColor: "#26382A",
-    padding: 20,
-    borderRadius: 16,
-    marginTop: 25,
+  orderDivider: {
+    height: 1,
+    backgroundColor: "#EDF0EB",
+    marginVertical: 13,
   },
-
-  profileLabel: {
-    color: "#DCE8DA",
-    fontSize: 13,
-  },
-
-  email: {
-    color: "#FFF",
-    fontWeight: "800",
-    fontSize: 15,
-    marginTop: 8,
-  },
-
-  role: {
-    color: "#C7D9C4",
+  orderLabel: {
+    color: "#929990",
     fontSize: 11,
-    marginTop: 10,
+  },
+  orderPrice: {
+    color: "#304B38",
+    fontSize: 17,
     fontWeight: "900",
-  },
-
-  sectionTitle: {
-    fontSize: 18,
-    color: "#26382A",
-    fontWeight: "900",
-    marginTop: 28,
-    marginBottom: 15,
-  },
-
-  summary: {
-    backgroundColor: "#FFF",
-    borderRadius: 14,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: "#E4E8E2",
-  },
-
-  summaryNumber: {
-    color: "#4F6F52",
-    fontSize: 28,
-    fontWeight: "900",
-  },
-
-  summaryLabel: {
-    color: "#666",
     marginTop: 5,
   },
-
-  empty: {
-    backgroundColor: "#FFF",
-    padding: 18,
-    borderRadius: 12,
-  },
-
-  emptyText: {
-    color: "#777",
-    fontSize: 13,
-  },
-
-  item: {
-    backgroundColor: "#FFF",
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: "#E4E8E2",
-  },
-
-  itemTitle: {
-    fontSize: 15,
-    fontWeight: "800",
-    color: "#26382A",
-  },
-
-  itemDescription: {
-    fontSize: 13,
-    color: "#666",
-    marginTop: 6,
-  },
-
-  price: {
-    color: "#4F6F52",
-    fontWeight: "900",
-    marginTop: 8,
-  },
-
-  status: {
-    color: "#4F6F52",
-    fontSize: 12,
-    marginTop: 6,
-    fontWeight: "700",
-  },
-
-  refresh: {
-    backgroundColor: "#4F6F52",
-    padding: 15,
+  refreshButton: {
+    backgroundColor: "#304B38",
+    paddingVertical: 15,
     borderRadius: 12,
     alignItems: "center",
-    marginTop: 20,
-    marginBottom: 35,
+    marginTop: 18,
   },
-
   refreshText: {
-    color: "#FFF",
+    color: "#FFFFFF",
+    fontSize: 13,
     fontWeight: "800",
   },
-
-  notificationButton: {
-    backgroundColor: "#DCE8DA",
-    padding: 15,
+  homeButton: {
+    backgroundColor: "#E5EBE2",
+    paddingVertical: 14,
     borderRadius: 12,
     alignItems: "center",
-    marginTop: 12,
+    marginTop: 10,
   },
-
-  notificationButtonText: {
-    color: "#26382A",
-    fontSize: 14,
+  homeButtonText: {
+    color: "#304B38",
+    fontSize: 13,
     fontWeight: "800",
+  },
+  footer: {
+    color: "#A0A69E",
+    fontSize: 11,
+    textAlign: "center",
+    marginTop: 25,
   },
 });

@@ -14,6 +14,7 @@ type ApiProduct = {
   price: number;
   category: string;
   thumbnail?: string;
+  images?: string[];
 };
 
 type ApiProductResponse = {

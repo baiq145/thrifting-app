@@ -1,4 +1,4 @@
-import { Session, User } from "@supabase/supabase-js";
+﻿import { Session, User } from "@supabase/supabase-js";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { supabase } from "../src/services/supabase";
 
@@ -19,24 +19,40 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [role, setRole] = useState<UserRole | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [roleLoading, setRoleLoading] = useState(false);
 
-  // Memeriksa session login
+  // Memeriksa session dan mendengarkan perubahan autentikasi
   useEffect(() => {
     let mounted = true;
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, newSession) => {
       if (mounted) {
-        setSession(session);
-        setLoading(false);
+        setSession(newSession);
       }
     });
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-    });
+    const checkSession = async () => {
+      try {
+        const { data, error } = await supabase.auth.getSession();
+
+        if (error) throw error;
+
+        if (mounted) {
+          setSession(data.session);
+        }
+      } catch (error) {
+        console.log("Gagal memeriksa session:", error);
+      } finally {
+        if (mounted) {
+          setAuthLoading(false);
+        }
+      }
+    };
+
+    checkSession();
 
     return () => {
       mounted = false;
@@ -51,21 +67,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const fetchRole = async () => {
       if (!session?.user) {
         setRole(null);
+        setRoleLoading(false);
         return;
       }
 
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("role")
-        .eq("id", session.user.id)
-        .single();
+      setRole(null);
+      setRoleLoading(true);
 
-      if (mounted) {
-        if (error) {
-          console.log("Gagal mengambil role:", error.message);
-          setRole(null);
-        } else {
+      try {
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("role")
+          .eq("id", session.user.id)
+          .single();
+
+        if (error) throw error;
+
+        if (mounted) {
           setRole(data.role as UserRole);
+        }
+      } catch (error) {
+        console.log("Gagal mengambil role:", error);
+
+        if (mounted) {
+          setRole(null);
+        }
+      } finally {
+        if (mounted) {
+          setRoleLoading(false);
         }
       }
     };
@@ -116,7 +145,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         session,
         user: session?.user ?? null,
         role,
-        loading: loading || (!!session && role === null),
+        loading: authLoading || roleLoading,
         signUp,
         signIn,
         signOut,
