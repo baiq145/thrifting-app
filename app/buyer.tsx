@@ -40,6 +40,8 @@ export default function BuyerScreen() {
   const loadBuyerData = async () => {
     if (!user) return;
 
+    console.log("BUYER LOGIN ID:", user.id);
+
     setLoading(true);
 
     try {
@@ -67,6 +69,7 @@ export default function BuyerScreen() {
       setProducts(productResult.data ?? []);
       setOrders(orderResult.data ?? []);
 
+      console.log("ORDER RESULT:", orderResult);
       syncOrderConditionNotification(orderResult.data?.length ?? 0).catch(
         (error) => {
           console.log("Gagal memperbarui notifikasi pesanan:", error);
